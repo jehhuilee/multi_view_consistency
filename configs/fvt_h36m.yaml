@@ -1,0 +1,46 @@
+# FVT baseline on multi-view Human3.6M (4 cameras, GVHMR precomputed ViT features).
+# Override anything from the CLI:  python scripts/train.py loss.w_cv=0.0 exp_name=no_cv
+
+exp_name: fvt_base
+out_dir: outputs
+seed: 0
+device: cuda
+
+data:
+  root: /home/imlab/gvhmr/inputs/H36M/hmr4d_support
+  window: 16          # frames per sample; H36M is 50 fps, so this is ~0.32 s
+  stride: 8           # train-time window stride (test uses non-overlapping windows)
+  batch_size: 32
+  num_workers: 0      # both .pt files are already in RAM — workers would just copy them
+
+model:
+  feat_dim: 1024
+  d_model: 512
+  view_depth: 3       # view-private blocks (temporal only) — the per-view head reads these
+  fuse_depth: 3       # cross-view fusion blocks (temporal + view attention)
+  heads: 8
+  dropout: 0.1
+  fuse: attn          # attn | mean
+
+loss:
+  w_pose: 1.0
+  w_betas: 0.01
+  w_transl: 1.0
+  w_j3d: 1.0
+  w_j3d_rel: 1.0
+  w_view: 0.5         # weight on the per-view auxiliary supervision
+  w_cv: 1.0           # cross-view consistency — set to 0.0 for the ablation
+  cv_target: pairwise # pairwise | to_fused
+
+train:
+  epochs: 40
+  lr: 2.0e-4
+  weight_decay: 0.01
+  warmup_steps: 500
+  grad_clip: 1.0
+  amp: true
+  eval_every: 2
+  log_every: 50
+
+body_model:
+  path: /home/imlab/gvhmr/inputs/checkpoints/body_models
